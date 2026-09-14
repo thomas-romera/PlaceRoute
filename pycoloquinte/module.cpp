@@ -80,6 +80,7 @@ PYBIND11_MODULE(coloquinte_pybind, m) {
 
   py::enum_<DensificationMode>(m, "DensificationMode")
       .value("Disabled", DensificationMode::Disabled)
+      .value("Disabled", DensificationMode::Old)
       .value("Uniform", DensificationMode::Uniform)
       .value("Targeted", DensificationMode::Targeted)
       .export_values();
