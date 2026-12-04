@@ -280,11 +280,24 @@ void GlobalPlacer::runLB() {
   std::vector<float> yTarget = blendPlacement(yPlacementLB_, yPlacementUB_, w);
 
   // Solve the continuous model (x and y independently).
-  // Sequential (not async) so the dumped matrices are cleanly ordered.
-  g_dumpLabel = "step" + std::to_string(step_) + "-LB-x";
-  xPlacementLB_ = xtopo_.solveWithPenalty(xPlacementLB_, xTarget, penalty, params);
-  g_dumpLabel = "step" + std::to_string(step_) + "-LB-y";
-  yPlacementLB_ = ytopo_.solveWithPenalty(yPlacementLB_, yTarget, penalty, params);
+  if (std::getenv("COLO_DUMP")) {
+    // Sequential (not async) so the dumped matrices are cleanly ordered.
+    g_dumpLabel = "step" + std::to_string(step_) + "-LB-x";
+    xPlacementLB_ =
+        xtopo_.solveWithPenalty(xPlacementLB_, xTarget, penalty, params);
+    g_dumpLabel = "step" + std::to_string(step_) + "-LB-y";
+    yPlacementLB_ =
+        ytopo_.solveWithPenalty(yPlacementLB_, yTarget, penalty, params);
+  } else {
+    std::future<std::vector<float> > x =
+        std::async(std::launch::async, &NetModel::solveWithPenalty, &xtopo_,
+                   xPlacementLB_, xTarget, penalty, params);
+    std::future<std::vector<float> > y =
+        std::async(std::launch::async, &NetModel::solveWithPenalty, &ytopo_,
+                   yPlacementLB_, yTarget, penalty, params);
+    xPlacementLB_ = x.get();
+    yPlacementLB_ = y.get();
+  }
   callback(PlacementStep::LowerBound, xPlacementLB_, yPlacementLB_);
 }
 
