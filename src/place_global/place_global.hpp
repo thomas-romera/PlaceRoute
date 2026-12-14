@@ -183,6 +183,7 @@ class GlobalPlacer {
   // De-densification state
   std::vector<int> baseCellWidth_;  ///< true cell widths captured at start
   double baseDensity_;              ///< movable area / placement capacity
+  float targetedBinLength_;         ///< targeted density grid bin size
   bool densificationActive_;        ///< widths currently inflated?
 
   // Only for callbacks

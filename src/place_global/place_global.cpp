@@ -110,6 +110,8 @@ void GlobalPlacer::initDensification() {
   }
   long long capacity = leg_.totalCapacity();
   baseDensity_ = capacity > 0 ? (double)movableArea / (double)capacity : 1.0;
+  // Fixed from the true sizes, so that inflation does not coarsen the grid.
+  targetedBinLength_ = std::max(1.0f, 4.0f * averageCellLength_);
 }
 
 void GlobalPlacer::exportPlacement(Circuit &circuit) const {
@@ -411,9 +413,8 @@ std::vector<float> GlobalPlacer::targetedExpansion(float ramp) const {
   if (w <= 0.0f || h <= 0.0f) {
     return factor;
   }
-  float binLen = std::max(1.0f, 4.0f * averageCellLength_);
-  int nbx = std::min(64, std::max(1, (int)(w / binLen)));
-  int nby = std::min(64, std::max(1, (int)(h / binLen)));
+  int nbx = std::min(64, std::max(1, (int)(w / targetedBinLength_)));
+  int nby = std::min(64, std::max(1, (int)(h / targetedBinLength_)));
   float bw = w / nbx;
   float bh = h / nby;
 
@@ -433,7 +434,7 @@ std::vector<float> GlobalPlacer::targetedExpansion(float ramp) const {
     int by = binIndex(yPlacementLB_[i], area.minY, bh, nby);
     int b = by * nbx + bx;
     cellBin[i] = b;
-    usage[b] += (double)circuit_.area(i);
+    usage[b] += (double)baseCellWidth_[i] * (double)circuit_.cellHeight()[i];
   }
 
   double binArea = (double)bw * (double)bh;
